@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datalytics | Turn Data into Decisions</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- GridStack.js CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" rel="stylesheet"/>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span>Datalytics</span>
+                </div>
+                <p class="tagline">Turn Data into Decisions</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-group">
+                    <label>Data Management</label>
+                    <button id="btn-upload" class="nav-item">
+                        <i data-lucide="upload-cloud"></i>
+                        <span>Upload Data</span>
+                    </button>
+                    <button id="btn-preview" class="nav-item" disabled>
+                        <i data-lucide="table"></i>
+                        <span>Preview Table</span>
+                    </button>
+                </div>
+
+                <div class="nav-group">
+                    <label>Analysis</label>
+                    <button id="btn-add-chart" class="nav-item" disabled>
+                        <i data-lucide="plus-circle"></i>
+                        <span>Add Visualization</span>
+                    </button>
+                    <button id="btn-insights" class="nav-item" disabled>
+                        <i data-lucide="sparkles"></i>
+                        <span>Smart Insights</span>
+                    </button>
+                </div>
+
+                <div class="nav-group filters-group">
+                    <label>Active Filters</label>
+                    <div id="filters-container" class="filters-container">
+                        <p class="empty-msg">No data loaded</p>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="theme-toggle" class="icon-btn">
+                    <i data-lucide="sun" id="sun-icon"></i>
+                    <i data-lucide="moon" id="moon-icon"></i>
+                </button>
+                <div class="user-info">
+                    <div class="avatar">M</div>
+                    <span>Guest User</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1 id="current-dataset-name">Untitled Dashboard</h1>
+                </div>
+                <div class="topbar-actions">
+                    <button id="btn-save" class="btn secondary">
+                        <i data-lucide="save"></i>
+                        <span>Save</span>
+                    </button>
+                    <div class="dropdown">
+                        <button id="btn-export" class="btn primary">
+                            <i data-lucide="download"></i>
+                            <span>Export</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="dashboard-wrapper">
+                <div class="grid-stack" id="dashboard-grid"></div>
+                <div id="empty-dashboard-state" class="empty-state">
+                    <div class="empty-content">
+                        <i data-lucide="layout-template"></i>
+                        <h2>Your Dashboard is Empty</h2>
+                        <p>Upload a CSV, XLSX, or JSON file to start visualizing your data.</p>
+                        <button class="btn primary" onclick="document.getElementById('file-input').click()">
+                            Get Started
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden File Input -->
+    <input type="file" id="file-input" accept=".csv, .xlsx, .xls, .json" style="display: none;">
+
+    <!-- Modals -->
+    <div id="modal-container" class="modal-overlay hidden">
+        <!-- Chart Wizard Modal -->
+        <div id="chart-wizard" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>Create Visualization</h2>
+                <button class="close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="wizard-grid">
+                    <div class="wizard-step">
+                        <label>1. Select Chart Type</label>
+                        <div class="chart-types">
+                            <div class="chart-type-option active" data-type="bar">
+                                <i data-lucide="bar-chart"></i>
+                                <span>Bar</span>
+                            </div>
+                            <div class="chart-type-option" data-type="line">
+                                <i data-lucide="line-chart"></i>
+                                <span>Line</span>
+                            </div>
+                            <div class="chart-type-option" data-type="pie">
+                                <i data-lucide="pie-chart"></i>
+                                <span>Pie</span>
+                            </div>
+                            <div class="chart-type-option" data-type="doughnut">
+                                <i data-lucide="circle-dot"></i>
+                                <span>Donut</span>
+                            </div>
+                            <div class="chart-type-option" data-type="scatter">
+                                <i data-lucide="dot-chart"></i>
+                                <span>Scatter</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wizard-step">
+                        <label>2. Configure Axes</label>
+                        <div class="form-group">
+                            <span>X-Axis (Category/Date)</span>
+                            <select id="select-x-axis"></select>
+                        </div>
+                        <div class="form-group">
+                            <span>Y-Axis (Value)</span>
+                            <select id="select-y-axis"></select>
+                        </div>
+                    </div>
+                    <div class="wizard-step">
+                        <label>3. Aggregation</label>
+                        <select id="select-aggregation">
+                            <option value="sum">Sum</option>
+                            <option value="avg">Average</option>
+                            <option value="count">Count</option>
+                            <option value="max">Maximum</option>
+                            <option value="min">Minimum</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn secondary close-modal">Cancel</button>
+                <button id="btn-create-chart" class="btn primary">Generate Chart</button>
+            </div>
+        </div>
+
+        <!-- Data Preview Modal -->
+        <div id="data-preview-modal" class="modal-content hidden large">
+            <div class="modal-header">
+                <h2>Data Preview</h2>
+                <button class="close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-container">
+                    <table id="preview-table"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Insights Modal -->
+        <div id="insights-modal" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>Smart Insights</h2>
+                <button class="close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="insights-content" class="insights-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
